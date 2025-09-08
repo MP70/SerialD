@@ -1,6 +1,6 @@
-# Enterprise Serial CLI - Complete Secure Solution
+#  Serial Agent and CLI 
 
-🔐 **A highly secure, enterprise-grade serial port management system with Linux user authentication, comprehensive audit logging, and robust access control.**
+🔐 **A secure, enterprise-grade serial server management system with Linux user authentication, comprehensive audit logging, and robust access control. Agent mTLS websocket to a central management server to allow a 'single pane of glass' for all serial servers/sessions **
 
 ## Features
 
@@ -16,10 +16,9 @@
 - **TypeScript Implementation** - Type-safe, maintainable codebase
 - **WebSocket Agent Integration** - Secure connection to central management
 - **Hot-plug Support** - Automatic detection of USB serial devices
-- **Interactive CLI** - Juniper-style command hierarchy
+- **Interactive CLI** - on local box.
 - **Command-line Automation** - Direct command execution for scripting
-- **Raspberry Pi 4 Support** - Optimized for Pi 4 PCIe USB paths and multi-board setups
-- **ARM64 Architecture** - Native 64-bit ARM support for Raspberry Pi 4/5
+- **Raspberry Pi 4/5 Support** - Optimized for Pi 4/5
 
 ## Quick Start
 
@@ -259,5 +258,3 @@ Enterprise Serial CLI - Proprietary
 - Test permissions: `./demo-linux-cli.sh`
 
 ---
-
-**🔐 Security First • 📊 Audit Everything • 🚀 Enterprise Ready**
