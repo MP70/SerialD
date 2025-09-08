@@ -1,0 +1,31 @@
+[Unit]
+Description=Serial Device Agent (connects to central server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/serial-agent/agent.js
+WorkingDirectory=/opt/serial-agent
+User=serialsvc
+Group=serialsvc
+Environment=NODE_ENV=production
+Environment=DEVICE_ID=device-001
+Environment=CENTRAL_HOST=central.example.com
+Environment=CENTRAL_PORT=443
+Restart=on-failure
+RestartSec=5
+# Hardening
+ProtectSystem=full
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/run /opt/serial-agent/data
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

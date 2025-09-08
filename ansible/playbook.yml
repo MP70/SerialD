@@ -1,0 +1,173 @@
+---
+- name: Deploy Serial Device Agent
+  hosts: serial_devices
+  become: yes
+  vars:
+    device_id: "{{ lookup('env', 'DEVICE_ID') | default('device-001', true) }}"
+    central_host: "{{ lookup('env', 'CENTRAL_HOST') | default('central.example.com', true) }}"
+    agent_dir: "/opt/serial-agent"
+    cli_dir: "/opt/serial-agent-cli"
+    certs_dir: "/opt/serial-agent/certs"
+    data_dir: "/opt/serial-agent/data"
+    operators_dir: "/etc/serial-agent/operators"
+    cli_socket: "/var/run/serial-agent.sock"
+    
+  tasks:
+    - name: Install system dependencies
+      apt:
+        name:
+          - build-essential
+          - python3
+          - libudev-dev
+          - nodejs
+          - npm
+          - curl
+        state: present
+        update_cache: yes
+
+    - name: Install Node.js 20.x (LTS)
+      shell: |
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+        apt-get install -y nodejs
+      args:
+        creates: /usr/bin/node
+
+    - name: Create serialsvc user and group
+      group:
+        name: serialsvc
+        state: present
+      user:
+        name: serialsvc
+        group: serialsvc
+        system: yes
+        shell: /usr/sbin/nologin
+        home: "{{ agent_dir }}"
+
+    - name: Create directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: serialsvc
+        group: serialsvc
+        mode: "0750"
+      loop:
+        - "{{ agent_dir }}"
+        - "{{ cli_dir }}"
+        - "{{ certs_dir }}"
+        - "{{ data_dir }}"
+        - "{{ operators_dir }}"
+
+    - name: Create /var/run directory for socket
+      file:
+        path: "/var/run"
+        state: directory
+        mode: "0755"
+
+    - name: Copy agent files
+      copy:
+        src: "../agent/{{ item }}"
+        dest: "{{ agent_dir }}/{{ item }}"
+        owner: serialsvc
+        group: serialsvc
+        mode: "0640"
+      loop:
+        - "package.json"
+        - "agent.js"
+
+    - name: Copy CLI files
+      copy:
+        src: "../cli/{{ item }}"
+        dest: "{{ cli_dir }}/{{ item }}"
+        mode: "0755"
+      loop:
+        - "package.json"
+        - "cli.js"
+
+    - name: Copy systemd service file
+      copy:
+        src: "../agent/serial-agent.service"
+        dest: "/etc/systemd/system/serial-agent.service"
+        mode: "0644"
+      notify: reload systemd
+
+    - name: Copy udev rules
+      copy:
+        src: "../agent/99-serial-agent.rules"
+        dest: "/etc/udev/rules.d/99-serial-agent.rules"
+        mode: "0644"
+      notify: reload udev
+
+    - name: Copy certificates
+      copy:
+        src: "../certs/{{ item }}"
+        dest: "{{ certs_dir }}/{{ item }}"
+        owner: serialsvc
+        group: serialsvc
+        mode: "0600"
+      loop:
+        - "ca.crt"
+        - "device-001.crt"
+        - "device-001.key"
+        - "server_cmd_sign.pub"
+
+    - name: Install agent dependencies
+      npm:
+        path: "{{ agent_dir }}"
+        production: yes
+      become_user: serialsvc
+
+    - name: Install CLI dependencies
+      npm:
+        path: "{{ cli_dir }}"
+        production: yes
+
+    - name: Create symlink for CLI
+      file:
+        src: "{{ cli_dir }}/cli.js"
+        dest: "/usr/local/bin/serial-agent-cli"
+        state: link
+
+    - name: Ensure dialout and serial-admin group membership
+      user:
+        name: serialsvc
+        groups: dialout,serial-admin
+        append: yes
+
+    - name: Set environment variables in service
+      lineinfile:
+        path: "/etc/systemd/system/serial-agent.service"
+        regexp: "^Environment=DEVICE_ID=.*$"
+        line: "Environment=DEVICE_ID={{ device_id }}"
+      notify: reload systemd
+
+    - name: Set central host in service
+      lineinfile:
+        path: "/etc/systemd/system/serial-agent.service"
+        regexp: "^Environment=CENTRAL_HOST=.*$"
+        line: "Environment=CENTRAL_HOST={{ central_host }}"
+      notify: reload systemd
+
+    - name: Enable and start service
+      systemd:
+        name: serial-agent
+        enabled: yes
+        state: started
+        daemon_reload: yes
+
+    - name: Wait for service to be ready
+      wait_for:
+        path: "{{ cli_socket }}"
+        timeout: 30
+
+  handlers:
+    - name: reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: reload udev
+      command: udevadm control --reload-rules
+      notify:
+        - trigger udev
+
+    - name: trigger udev
+      command: udevadm trigger

@@ -1,0 +1,27 @@
+{
+  "name": "serial-cli",
+  "version": "1.0.0",
+  "description": "Enterprise Linux-based Serial CLI with System User Authentication",
+  "main": "dist/cli.js",
+  "bin": {
+    "serial-cli": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "ws": "^8.13.0",
+    "readline": "^1.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0",
+    "@types/ws": "^8.5.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "dev": "ts-node src/cli.ts"
+  }
+}

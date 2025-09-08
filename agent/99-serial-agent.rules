@@ -1,0 +1,22 @@
+# Serial Device Agent - Udev rules for Raspberry Pi 4 USB serial port support
+# Supports Pi 4 PCIe USB paths for FTDI devices
+
+ACTION=="remove", GOTO="serial_agent_end"
+
+# Load the path_id builtin to set ENV{ID_PATH}.
+IMPORT{builtin}="path_id"
+
+# USB Serial devices (FTDI, Prolific, Silicon Labs, etc.)
+KERNEL=="ttyUSB[0-9]*", MODE="0660", GROUP="serialsvc"
+KERNEL=="ttyACM[0-9]*", MODE="0660", GROUP="serialsvc"
+
+# Traditional serial ports (if needed)
+KERNEL=="ttyS[0-9]*", MODE="0660", GROUP="serialsvc"
+
+# Raspberry Pi 4 PCIe USB path support
+ENV{ID_PATH}=="platform-fd500000.pcie-pci-0000:01:00.0-usb-[0-9]:[0-9].[0-9].*:1.*", MODE="0660", GROUP="serialsvc"
+ENV{ID_PATH}=="platform-fd500000.pcie-pci-0000:01:00.0-usb-[0-9]:[0-9].[0-9].*.[0-9]:1.*", MODE="0660", GROUP="serialsvc"
+ENV{ID_PATH}=="platform-fd500000.pcie-pci-0000:01:00.0-usb-[0-9]:[0-9].[0-9].*.[0-9].*.[0-9]:1.*", MODE="0660", GROUP="serialsvc"
+ENV{ID_PATH}=="platform-fd500000.pcie-pci-0000:01:00.0-usb-[0-9]:[0-9].[0-9].*.[0-9].*.[0-9].*.[0-9]:1.*", MODE="0660", GROUP="serialsvc"
+
+LABEL="serial_agent_end"
